@@ -1,6 +1,6 @@
 # Welcome to the PythonCodeFaster wiki!
 ## 2018.10.03
-*  Numba is an open source JIT compiler that translates a subset of Python and NumPy code into fast machine code.\\
+*  Numba is an open source JIT compiler that translates a subset of Python and NumPy code into fast machine code.
 From [Numba ZhiHu](https://www.zhihu.com/search?type=content&q=numba), two basic usage for Numba to accelerate python code is:
 1. jit to speed up python for loop(Is is just for loop? Need to check more usages)
 jit means 'just-in-time', while in numba it means 'Just-in-time compilation' specifically.
