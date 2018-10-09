@@ -58,4 +58,28 @@ assert np.allclose(y + 1, add_with_vec(y, 1), add_with_vec(y, 1.))
 %timeit add_with_vec(y, 1.)
 %timeit y + 1
 %timeit y + 1
-~~~~
+~~~~   
+## 2018.10.08
+1.@jit装饰器  
+使用@jit可以利用Numba的JIT编译器优化函数。这里单独提一下指定变量类型：
+~~~
+from numba import jit, int32
+
+@jit(int32(int32, int32))
+def f(x, y):
+    # A somewhat trivial example
+    return x + y
+~~~  
+如果结果没有指定，Numba会推断输出的类型。jit修饰的函数还可以有叠加功能：
+~~~
+@jit
+def square(x):
+    return x ** 2
+
+@jit
+def hypot(x, y):
+    return math.sqrt(square(x) + square(y))
+~~~  
+jit修饰的都是库函数，这样才能使代码加速，否则代码的运行效率甚至可能下降。  
+Numba的编译模式有两种：nopython和object，一般在jit中设为jit（nopython=True）。如果numba作用于原生的变量和类型时，可以将nogil设为True（允许多线程处理单个变量）。如果避免运行时多次编译，可以设置cache=True将编译结果存入缓存中。使用并行的话：parallel=True。   
+2.
