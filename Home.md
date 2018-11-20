@@ -92,6 +92,51 @@ Numba的编译模式有两种：nopython和object，一般在jit中设为jit（n
 * 可以在编译时预先计算一些数据（上面缺少的变量），以便在编译的实现中重用它们。
 * 函数定义使用与修饰函数中的参数相同的名称，这是必需的，以确保通过名称传递参数按预期工作。    
 编译可选项， 可以加入比如nopython， 或者cache   
-2.@vectorize 以及@guvectorize   
-vectorize(向量化计算)是指是一种特殊的并行计算的方式，相比于一般程序在同一时间只执行一个操作的方式，它可以在同一时间执行多次操作，通常是对不同的数据执行同样的一个或一批指令，或者说把指令应用于一个数组/向量。 
 
+2.@vectorize 以及@guvectorize   
+vectorize(向量化计算)是指是一种特殊的并行计算的方式，相比于一般程序在同一时间只执行一个操作的方式，它可以在同一时间执行多次操作，通常是对不同的数据执行同样的一个或一批指令，或者说把指令应用于一个数组/向量。   
+
+3.@gitclass   
+Numba 支持用numba.jitclass装饰的代码。对每一个变量的特殊化能够使得类得到优化，jitclass的所有方法都被编译成nopython的模式。所有数据像c的结构一样被储存在堆栈里。访问属性直接从C的结构中提取的。从解释器中使用jitclass是和解释器中直接调用numba编译的函数拥有一样的系统开销的。参数和返回值必须得在python类或者原生表示之间不打包或者打包。当jitclass的类型被传递到解释器中时，被jitclass打包的数值没用一起打包传递给python的类。  
+* 一个jitclass类对象在numba编译函数中被当作一个函数（构造函数）。
+* isinstance()只在解释器中工作。但在解释器中操作jitclass实例尚未优化。
+* jitclasse目前仅在CPU上可用。
+
+4. 创建C回调函数：@cfunc   
+基本用法：传递函数和参数的标识是必须的，决定了可见的C回调函数的标识：  
+~~~
+from numba import cfunc
+
+@cfunc("float64(float64, float64)")
+def add(x, y):
+    return x + y
+~~~
+返回一个ctypes属性，指向回调函数以及其值：
+~~~
+>>> import numpy as np
+>>> from numba import cfunc
+>>> def integrand(t):
+        return np.exp(-t) / t**2
+   ...:
+>>> nb_integrand = cfunc("float64(float64)")(integrand)
+>>> import scipy.integrate as si
+>>> def do_integrate(func):
+        """
+        Integrate the given function from 1.0 to +inf.
+        """
+        return si.quad(func, 1, np.inf)
+   ...:
+>>> do_integrate(integrand)
+(0.14849550677592208, 3.8736750296130505e-10)
+>>> do_integrate(nb_integrand.ctypes)
+(0.14849550677592208, 3.8736750296130505e-10)
+>>> %timeit do_integrate(integrand)
+1000 loops, best of 3: 242 µs per loop
+>>> %timeit do_integrate(nb_integrand.ctypes)
+100000 loops, best of 3: 13.5 µs per loop
+~~~
+处理指针和数组内存
+一种稍微复杂一点的C回调的用法就是对数组进行操作。由于C没有高层的
+A less trivial use case of C callbacks involves doing operation on some array of data passed by the caller. As C doesn’t have a high-level abstraction similar to Numpy arrays, the C callback’s signature will pass low-level pointer and size arguments. Nevertheless, the Python code for the callback will expect to exploit the power and expressiveness of Numpy arrays.
+
+In the following example, the C callback is expected to operate on 2-d arrays, with the signature void(double *input, double *output, int m, int n). You can implement such a callback thusly:
